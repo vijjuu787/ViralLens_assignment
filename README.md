@@ -116,7 +116,7 @@ Row-level security is the database boundary. `apps/api/src/utils/ownership.ts` i
 | GET | `/api/conversations/:id/messages` | Owned messages, oldest first |
 | GET | `/api/conversations/:id/messages/:messageId` | One owned message, or 404 |
 
-Document upload is not implemented.
+Document upload, file download, conversation listing, conversation creation, message sending, and citation payloads are not implemented. The web app calls those routes and shows the missing contract instead of a fake success. See [Frontend](#frontend).
 
 ## Prerequisites
 
@@ -193,6 +193,49 @@ npm run dev:worker
 
 The browser client sends cookies (`withCredentials`). CORS allows `CORS_ORIGIN` and credentials. It does not use a wildcard origin.
 
+## Frontend
+
+The Next.js app is `apps/web`. Sign-in uses the HTTP-only `access_token` cookie. The browser does not store access tokens in `localStorage`.
+
+| Route | Purpose |
+| --- | --- |
+| `/` | Product home |
+| `/signup`, `/login` | Account forms. Signed-in visitors go to the dashboard. |
+| `/dashboard` | Document counts, recent documents, upload, recent conversations |
+| `/documents` | Search, status filter, upload-date sort, and client-side pages |
+| `/documents/[id]?page=` | Document details and the PDF viewer |
+| `/chat` | Conversation history |
+| `/chat/new?documentId=` | New conversation for one owned document |
+| `/chat/[conversationId]` | Existing conversation and its messages |
+| `/settings` | Name, email, and logout |
+
+`npm run dev` and `npm run build` copy the PDF.js worker to `apps/web/public/pdf.worker.min.mjs` before starting Next.js. That file is generated and gitignored.
+
+Frontend tests:
+
+```bash
+npm run build -w @virallens/shared
+npm run test -w @virallens/web
+```
+
+`npm test` runs those tests before the API integration tests.
+
+### Missing API contracts
+
+These screens are wired, and the current API returns 404:
+
+| Method | Path | Expected contract |
+| --- | --- | --- |
+| POST | `/api/documents` | Multipart field `file` (`application/pdf`). `{ success: true, document: DocumentSummary }` |
+| DELETE | `/api/documents/:id` | `{ success: true }` |
+| GET, HEAD | `/api/documents/:id/file` | PDF bytes with `Range` and credentials. Do not return storage keys. |
+| GET | `/api/conversations` | `{ success: true, conversations }`. Optional `documentId`, `documentTitle`, and `preview`. |
+| POST | `/api/conversations` | `{ documentId, title? }` → `{ success: true, conversation }` |
+| DELETE | `/api/conversations/:id` | `{ success: true }` |
+| POST | `/api/conversations/:id/messages` | `{ content, documentId? }` → `{ success: true, message, reply? }`. `reply.citations` may include `reference`, `documentId`, `documentName`, `pageNumber`, `snippet`, and normalized `boundingBoxes`. |
+
+There is no streaming chat route. Document status values are `UPLOADED`, `PROCESSING`, `READY`, `FAILED`, and `DELETING`. Page count and progress render only when a response includes `pageCount` or `progress`. The list endpoints do not accept search, sort, or pagination query parameters, so those controls run in the browser.
+
 ## Testing
 
 Tests use a real `virallens_test` database on the same Postgres instance. They create that database, apply migrations, and truncate between cases. They do not mock row-level security.
@@ -217,7 +260,8 @@ Covered cases include signup, duplicate and invalid emails, weak passwords, logi
 | `npm run db:down` | Stop PostgreSQL and Redis |
 | `npm run db:migrate` | Create and apply Prisma migrations |
 | `npm run db:studio` | Open Prisma Studio |
-| `npm test` | Run API integration tests against PostgreSQL |
+| `npm test` | Run web tests, then API integration tests against PostgreSQL |
+| `npm run test -w @virallens/web` | Run frontend unit tests |
 | `npm run build` | Build the shared package, API, and web app |
 | `npm run lint` | Lint all workspaces |
 | `npm run typecheck` | Typecheck all workspaces |

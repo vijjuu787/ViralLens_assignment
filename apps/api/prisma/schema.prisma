@@ -13,6 +13,8 @@ enum DocumentStatus {
   READY
   FAILED
   DELETING
+  QUEUED
+  COMPLETED
 
   @@map("document_status")
 }
@@ -57,6 +59,7 @@ model Document {
   checksum         String
   activeVersionId  String?        @map("active_version_id") @db.Uuid
   status           DocumentStatus @default(UPLOADED)
+  errorMessage     String?        @map("error_message")
   createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt        DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -64,8 +67,11 @@ model Document {
   activeVersion DocumentVersion?  @relation("DocumentActiveVersion", fields: [activeVersionId], references: [id], onDelete: SetNull)
   versions      DocumentVersion[] @relation("DocumentVersions")
 
+  @@unique([userId, checksum])
   @@index([userId])
   @@index([status])
+  @@index([userId, status])
+  @@index([userId, createdAt])
   @@map("documents")
 }
 
@@ -73,6 +79,7 @@ model DocumentVersion {
   id            String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   documentId    String                @map("document_id") @db.Uuid
   versionNumber Int                   @map("version_number")
+  /// Private object key. PDF bytes live in object storage, never in Postgres.
   storageKey    String                @map("storage_key")
   checksum      String
   status        DocumentVersionStatus @default(PROCESSING)

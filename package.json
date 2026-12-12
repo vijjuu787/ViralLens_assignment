@@ -20,7 +20,7 @@
     "build": "npm run build -w @virallens/shared && npm run db:generate -w @virallens/api && npm run build -w @virallens/api && npm run build -w @virallens/web",
     "lint": "npm run lint --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "test": "npm run build -w @virallens/shared && npm run test -w @virallens/api",
+    "test": "npm run build -w @virallens/shared && npm run test -w @virallens/web && npm run test -w @virallens/api",
     "format": "prettier --write ."
   },
   "devDependencies": {

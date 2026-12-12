@@ -43,6 +43,32 @@ services:
       retries: 10
       start_period: 5s
 
+  # Private object storage for PDFs. The bucket is created by the API and is not public.
+  # Docker Hub no longer publishes minio/minio, so local development uses the Chainguard MinIO image.
+  # Host ports 9000 (API) and 9001 (console). Defaults apply when the variables are unset.
+  minio:
+    image: cgr.dev/chainguard/minio:latest
+    container_name: virallens-minio
+    restart: unless-stopped
+    user: "65532:65532"
+    command: ["server", "/data", "--console-address", ":9001"]
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-virallens}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-virallens-secret}
+    volumes:
+      - minio_data:/data
+    networks:
+      - virallens
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
 networks:
   virallens:
     driver: bridge
@@ -50,3 +76,4 @@ networks:
 volumes:
   postgres_data:
   redis_data:
+  minio_data:

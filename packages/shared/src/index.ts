@@ -39,7 +39,14 @@ export interface ProtectedTestResponse {
   userId: string;
 }
 
-export type DocumentStatusName = "UPLOADED" | "PROCESSING" | "READY" | "FAILED" | "DELETING";
+export type DocumentStatusName =
+  | "UPLOADED"
+  | "QUEUED"
+  | "PROCESSING"
+  | "READY"
+  | "COMPLETED"
+  | "FAILED"
+  | "DELETING";
 
 export interface DocumentSummary {
   id: string;
@@ -50,13 +57,39 @@ export interface DocumentSummary {
   checksum: string;
   activeVersionId: string | null;
   status: DocumentStatusName;
+  errorMessage: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface DocumentPagination {
+  page: number;
+  pageSize: number;
+  total: number;
 }
 
 export interface DocumentListResponse {
   success: true;
   documents: DocumentSummary[];
+  pagination: DocumentPagination;
+}
+
+export interface UploadedDocument {
+  id: string;
+  filename: string;
+  size: number;
+  checksum: string;
+  status: "UPLOADED";
+  createdAt: string;
+}
+
+export interface DocumentUploadResponse {
+  success: true;
+  document: UploadedDocument;
+}
+
+export interface DocumentDeleteResponse {
+  success: true;
 }
 
 export interface DocumentResponse {

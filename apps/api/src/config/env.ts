@@ -27,11 +27,18 @@ const envSchema = z
     COOKIE_SECURE: z.enum(["true", "false"]).default("false"),
     COOKIE_SAME_SITE: z.enum(["lax", "strict", "none"]).default("lax"),
     COOKIE_DOMAIN: z.string().optional(),
+    MINIO_ENDPOINT: z.string().optional().default(""),
+    MINIO_ACCESS_KEY: z.string().optional().default(""),
+    MINIO_SECRET_KEY: z.string().optional().default(""),
+    MINIO_BUCKET: z.string().optional().default("virallens-documents"),
+    MINIO_REGION: z.string().optional().default("us-east-1"),
+    MAX_FILE_SIZE_MB: z.coerce.number().int().positive().max(100).default(25),
   })
   .transform((value) => ({
     ...value,
     COOKIE_SECURE: value.COOKIE_SECURE === "true",
     COOKIE_DOMAIN: value.COOKIE_DOMAIN && value.COOKIE_DOMAIN.length > 0 ? value.COOKIE_DOMAIN : undefined,
+    MAX_FILE_SIZE_BYTES: value.MAX_FILE_SIZE_MB * 1024 * 1024,
     DATABASE_WORKER_URL:
       value.DATABASE_WORKER_URL && value.DATABASE_WORKER_URL.length > 0
         ? value.DATABASE_WORKER_URL
@@ -80,6 +87,44 @@ if (parsed.data.NODE_ENV === "production" && !parsed.data.COOKIE_SECURE) {
 if (parsed.data.COOKIE_SAME_SITE === "none" && !parsed.data.COOKIE_SECURE) {
   console.error("COOKIE_SAME_SITE=none requires COOKIE_SECURE=true");
   process.exit(1);
+}
+
+if (parsed.data.NODE_ENV !== "test") {
+  const failures: string[] = [];
+  const endpoint = parsed.data.MINIO_ENDPOINT;
+  if (!endpoint) {
+    failures.push("MINIO_ENDPOINT: MINIO_ENDPOINT is required");
+  } else {
+    try {
+      const url = new URL(endpoint);
+      if (url.protocol !== "http:" && url.protocol !== "https:") {
+        failures.push("MINIO_ENDPOINT: must be an http(s) URL");
+      }
+    } catch {
+      failures.push("MINIO_ENDPOINT: must be an http(s) URL");
+    }
+  }
+
+  if (parsed.data.MINIO_ACCESS_KEY.length < 3) {
+    failures.push("MINIO_ACCESS_KEY: MINIO_ACCESS_KEY is required");
+  }
+
+  if (parsed.data.MINIO_SECRET_KEY.length < 8) {
+    failures.push("MINIO_SECRET_KEY: MINIO_SECRET_KEY must be at least 8 characters");
+  }
+
+  if (!/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(parsed.data.MINIO_BUCKET)) {
+    failures.push("MINIO_BUCKET: must be a valid bucket name");
+  }
+
+  if (!parsed.data.MINIO_REGION) {
+    failures.push("MINIO_REGION: MINIO_REGION is required");
+  }
+
+  if (failures.length > 0) {
+    console.error(`Invalid environment variables:\n${failures.join("\n")}`);
+    process.exit(1);
+  }
 }
 
 export const env = parsed.data;

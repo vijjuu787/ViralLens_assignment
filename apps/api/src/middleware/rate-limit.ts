@@ -26,7 +26,8 @@ export function rateLimit(options: RateLimitOptions): RequestHandler {
     }
 
     const ip = request.ip ?? request.socket.remoteAddress ?? "unknown";
-    const key = `${options.keyPrefix}:${ip}`;
+    const actor = request.auth?.id ?? "anonymous";
+    const key = `${options.keyPrefix}:${actor}:${ip}`;
     const existing = buckets.get(key);
 
     if (!existing || existing.resetAt <= now) {
@@ -53,4 +54,10 @@ export const loginRateLimit = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 10,
   keyPrefix: "login",
+});
+
+export const uploadRateLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  keyPrefix: "document-upload",
 });

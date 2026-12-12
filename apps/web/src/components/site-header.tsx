@@ -1,25 +1,19 @@
-import { ScanSearch } from "lucide-react";
+import Link from "next/link";
 import { ApiStatus } from "@/components/api-status";
-import { Button } from "@/components/ui/button";
+import { Brand } from "@/components/brand";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 export function SiteHeader() {
   return (
     <header className="border-border bg-background/90 sticky top-0 z-10 border-b backdrop-blur">
       <div className="mx-auto flex h-16 w-full max-w-5xl items-center justify-between gap-4 px-6">
-        <div className="flex items-center gap-3">
-          <span className="bg-primary text-primary-foreground flex size-8 items-center justify-center rounded-lg">
-            <ScanSearch className="size-4" aria-hidden />
-          </span>
-          <div className="leading-tight">
-            <p className="text-sm font-semibold tracking-tight">ViralLens</p>
-            <p className="text-muted-foreground text-xs">Chat with your documents</p>
-          </div>
-        </div>
+        <Brand />
         <div className="flex items-center gap-4">
           <ApiStatus />
-          <Button variant="outline" disabled>
+          <Link href="/login" className={cn(buttonVariants({ variant: "outline" }))}>
             Sign in
-          </Button>
+          </Link>
         </div>
       </div>
     </header>

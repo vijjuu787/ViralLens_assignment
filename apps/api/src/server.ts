@@ -3,14 +3,16 @@ import { env } from "./config/env.js";
 import { prisma } from "./config/prisma.js";
 import { assertRuntimeRoleEnforcesRls } from "./db/runtime-role.js";
 import { documentQueue } from "./queues/document-queue.js";
+import { ensureStorageReady } from "./storage/index.js";
 
 const app = createApp();
 
 async function start(): Promise<void> {
   try {
     await assertRuntimeRoleEnforcesRls();
+    await ensureStorageReady();
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Database role check failed";
+    const message = error instanceof Error ? error.message : "Startup check failed";
     console.error(message.replace(/postgres(?:ql)?:\/\/\S+/gi, "postgresql://[redacted]"));
     process.exit(1);
   }
