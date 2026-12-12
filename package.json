@@ -1,0 +1,33 @@
+{
+  "name": "virallens",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ViralLens – Chat With Your Documents",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run build -w @virallens/shared && npm run db:generate -w @virallens/api && concurrently -n web,api -c cyan,green \"npm run dev -w @virallens/web\" \"npm run dev -w @virallens/api\"",
+    "dev:web": "npm run build -w @virallens/shared && npm run dev -w @virallens/web",
+    "dev:api": "npm run build -w @virallens/shared && npm run db:generate -w @virallens/api && npm run dev -w @virallens/api",
+    "dev:worker": "npm run build -w @virallens/shared && npm run dev:worker -w @virallens/api",
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down",
+    "db:studio": "npm run db:studio -w @virallens/api",
+    "db:migrate": "npm run db:migrate -w @virallens/api",
+    "db:generate": "npm run db:generate -w @virallens/api",
+    "build": "npm run build -w @virallens/shared && npm run db:generate -w @virallens/api && npm run build -w @virallens/api && npm run build -w @virallens/web",
+    "lint": "npm run lint --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run build -w @virallens/shared && npm run test -w @virallens/api",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "prettier": "^3.7.4"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

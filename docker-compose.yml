@@ -1,0 +1,52 @@
+# Postgres and Redis are published on 5433 and 6380 so they do not
+# collide with other local databases already bound to 5432 and 6379.
+# The API runs on the host and reaches them through those published ports.
+name: virallens
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    container_name: virallens-postgres
+    restart: unless-stopped
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-virallens}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-virallens}
+      POSTGRES_DB: ${POSTGRES_DB:-virallens}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - virallens
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-virallens} -d ${POSTGRES_DB:-virallens}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  redis:
+    image: redis:7-alpine
+    container_name: virallens-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6380:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - virallens
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+networks:
+  virallens:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  redis_data:
