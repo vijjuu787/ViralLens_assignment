@@ -1,17 +1,28 @@
-import { Worker } from "bullmq";
-import { getRedisOptions } from "./connection.js";
-import { DOCUMENT_QUEUE_NAME } from "./names.js";
+process.env.VIRALLENS_PROCESS_ROLE = "worker";
+
+const { env } = await import("../config/env.js");
+
+if (!env.DATABASE_WORKER_URL) {
+  console.error("DATABASE_WORKER_URL is required for the document worker");
+  process.exit(1);
+}
+
+const { Worker } = await import("bullmq");
+const { getRedisOptions } = await import("./connection.js");
+const { DOCUMENT_QUEUE_NAME, EXTRACT_PDF_JOB_NAME } = await import("./names.js");
+const { processExtractPdfJob } = await import("../modules/pdf-parser/pdf-parser.job.js");
+const { prisma } = await import("../config/prisma.js");
 
 const worker = new Worker(
   DOCUMENT_QUEUE_NAME,
   async (job) => {
-    // Processors for parsing, embedding, and indexing are added in a later phase.
-    // When they query Postgres they must call withUserContext using the owning
-    // user id stored in the trusted job payload, through DATABASE_WORKER_URL
-    // (virallens_worker). That role has no BYPASSRLS and is not the table owner.
-    console.info(`Received job ${job.id ?? "unknown"} (${job.name}) with no processor`);
+    if (job.name !== EXTRACT_PDF_JOB_NAME) {
+      console.info(`Ignoring document job ${job.id ?? "unknown"} (${job.name})`);
+      return;
+    }
+    await processExtractPdfJob(job.data);
   },
-  { connection: getRedisOptions() },
+  { connection: getRedisOptions(), concurrency: 1 },
 );
 
 worker.on("error", (error: Error) => {
@@ -20,6 +31,7 @@ worker.on("error", (error: Error) => {
 
 async function shutdown(): Promise<void> {
   await worker.close();
+  await prisma.$disconnect();
   process.exit(0);
 }
 

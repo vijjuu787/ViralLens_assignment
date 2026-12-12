@@ -35,6 +35,22 @@ enum MessageRole {
   @@map("message_role")
 }
 
+enum ExtractionMethod {
+  TEXT
+  OCR
+  MIXED
+
+  @@map("extraction_method")
+}
+
+enum ExtractionStatus {
+  PROCESSING
+  READY
+  FAILED
+
+  @@map("extraction_status")
+}
+
 model User {
   id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name         String
@@ -45,6 +61,7 @@ model User {
 
   documents     Document[]
   conversations Conversation[]
+  extractions   DocumentExtraction[]
 
   @@map("users")
 }
@@ -63,9 +80,10 @@ model Document {
   createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt        DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  user          User              @relation(fields: [userId], references: [id], onDelete: Cascade)
-  activeVersion DocumentVersion?  @relation("DocumentActiveVersion", fields: [activeVersionId], references: [id], onDelete: SetNull)
-  versions      DocumentVersion[] @relation("DocumentVersions")
+  user          User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activeVersion DocumentVersion?     @relation("DocumentActiveVersion", fields: [activeVersionId], references: [id], onDelete: SetNull)
+  versions      DocumentVersion[]    @relation("DocumentVersions")
+  extractions   DocumentExtraction[]
 
   @@unique([userId, checksum])
   @@index([userId])
@@ -85,9 +103,10 @@ model DocumentVersion {
   status        DocumentVersionStatus @default(PROCESSING)
   createdAt     DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  document  Document   @relation("DocumentVersions", fields: [documentId], references: [id], onDelete: Cascade)
-  activeFor Document[] @relation("DocumentActiveVersion")
-  chunks    Chunk[]
+  document   Document             @relation("DocumentVersions", fields: [documentId], references: [id], onDelete: Cascade)
+  activeFor  Document[]           @relation("DocumentActiveVersion")
+  chunks     Chunk[]
+  extraction DocumentExtraction?
 
   @@unique([documentId, versionNumber])
   @@map("document_versions")
@@ -115,6 +134,67 @@ model Chunk {
   @@index([parentId])
   @@index([chunkIndex])
   @@map("chunks")
+}
+
+/// One extraction per document version. Page text lives in extracted_pages (TEXT),
+/// and table grids live in extracted_tables, so a large PDF is not stored as one blob.
+model DocumentExtraction {
+  id               String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId           String            @map("user_id") @db.Uuid
+  documentId       String            @map("document_id") @db.Uuid
+  versionId        String            @unique @map("version_id") @db.Uuid
+  status           ExtractionStatus  @default(PROCESSING)
+  extractionMethod ExtractionMethod? @map("extraction_method")
+  totalPages       Int               @default(0) @map("total_pages")
+  title            String?
+  author           String?
+  creationDate     String?           @map("creation_date")
+  errorMessage     String?           @map("error_message")
+  createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  document Document         @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  version  DocumentVersion  @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  pages    ExtractedPage[]
+
+  @@index([userId])
+  @@index([documentId])
+  @@index([status])
+  @@map("document_extractions")
+}
+
+model ExtractedPage {
+  id               String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  extractionId     String           @map("extraction_id") @db.Uuid
+  pageNumber       Int              @map("page_number")
+  text             String           @db.Text
+  headings         Json             @default("[]")
+  paragraphs       Json             @default("[]")
+  lists            Json             @default("[]")
+  extractionMethod ExtractionMethod @map("extraction_method")
+  ocrError         String?          @map("ocr_error")
+
+  extraction DocumentExtraction @relation(fields: [extractionId], references: [id], onDelete: Cascade)
+  tables     ExtractedTable[]
+
+  @@unique([extractionId, pageNumber])
+  @@map("extracted_pages")
+}
+
+model ExtractedTable {
+  id         String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  pageId     String @map("page_id") @db.Uuid
+  pageNumber Int    @map("page_number")
+  tableIndex Int    @map("table_index")
+  headers    Json
+  rows       Json
+
+  page ExtractedPage @relation(fields: [pageId], references: [id], onDelete: Cascade)
+
+  @@unique([pageId, tableIndex])
+  @@index([pageNumber])
+  @@map("extracted_tables")
 }
 
 model Conversation {

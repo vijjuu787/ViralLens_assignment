@@ -2,7 +2,7 @@ import { createApp } from "./app.js";
 import { env } from "./config/env.js";
 import { prisma } from "./config/prisma.js";
 import { assertRuntimeRoleEnforcesRls } from "./db/runtime-role.js";
-import { documentQueue } from "./queues/document-queue.js";
+import { closeDocumentQueue, getDocumentQueue } from "./queues/document-queue.js";
 import { ensureStorageReady } from "./storage/index.js";
 
 const app = createApp();
@@ -13,7 +13,9 @@ async function start(): Promise<void> {
     await ensureStorageReady();
   } catch (error) {
     const message = error instanceof Error ? error.message : "Startup check failed";
-    console.error(message.replace(/postgres(?:ql)?:\/\/\S+/gi, "postgresql://[redacted]"));
+    console.error(
+      message.replace(/postgres(?:ql)?:\/\/\S+/gi, "postgresql://[redacted]"),
+    );
     process.exit(1);
   }
 
@@ -23,7 +25,7 @@ async function start(): Promise<void> {
     }
 
     console.info(`ViralLens API listening on http://localhost:${env.API_PORT}`);
-    console.info(`BullMQ queue "${documentQueue.name}" initialized`);
+    console.info(`BullMQ queue "${getDocumentQueue().name}" initialized`);
   });
 
   server.on("error", (error: NodeJS.ErrnoException) => {
@@ -51,7 +53,7 @@ async function start(): Promise<void> {
       });
     });
 
-    await documentQueue.close();
+    await closeDocumentQueue();
     await prisma.$disconnect();
     process.exit(0);
   }

@@ -159,3 +159,65 @@ export interface MessageListResponse {
   success: true;
   messages: MessageSummary[];
 }
+
+export type ExtractionMethodName = "TEXT" | "OCR" | "MIXED";
+
+export type PageExtractionMethodName = "TEXT" | "OCR";
+
+export type ExtractionStatusName = "PROCESSING" | "READY" | "FAILED";
+
+export interface ExtractedTableSummary {
+  headers: string[];
+  rows: string[][];
+  pageNumber: number;
+}
+
+export interface ExtractedListSummary {
+  ordered: boolean;
+  items: string[];
+}
+
+export interface ExtractedPageSummary {
+  pageNumber: number;
+  text: string;
+  headings: string[];
+  paragraphs: string[];
+  lists: ExtractedListSummary[];
+  tables: ExtractedTableSummary[];
+  extractionMethod: PageExtractionMethodName;
+  ocrError: string | null;
+}
+
+export interface ExtractedDocumentMetadata {
+  title: string | null;
+  author: string | null;
+  creationDate: string | null;
+}
+
+export interface ExtractedDocument {
+  documentId: string;
+  versionId: string;
+  status: ExtractionStatusName;
+  extractionMethod: ExtractionMethodName | null;
+  totalPages: number;
+  pages: ExtractedPageSummary[];
+  metadata: ExtractedDocumentMetadata;
+  errorMessage: string | null;
+}
+
+export interface ExtractedContentResponse {
+  success: true;
+  extraction: ExtractedDocument;
+}
+
+export interface ExtractedPageResponse {
+  success: true;
+  page: ExtractedPageSummary;
+}
+
+export interface ProcessDocumentResponse {
+  success: true;
+  documentId: string;
+  versionId: string;
+  status: "PROCESSING";
+}

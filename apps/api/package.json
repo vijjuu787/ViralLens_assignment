@@ -16,12 +16,13 @@
     "db:deploy": "prisma migrate deploy",
     "db:studio": "prisma studio",
     "pretest": "prisma generate",
-    "test": "tsx --test --test-concurrency=1 --test-timeout=120000 src/test/auth.integration.test.ts src/test/authorization.integration.test.ts src/test/rls.integration.test.ts src/test/documents.integration.test.ts"
+    "test": "tsx --test --test-concurrency=1 --test-timeout=120000 src/modules/pdf-parser/__tests__/extract-pdf.test.ts src/test/auth.integration.test.ts src/test/authorization.integration.test.ts src/test/rls.integration.test.ts src/test/documents.integration.test.ts src/test/extraction.integration.test.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1189.0",
     "@aws-sdk/lib-storage": "^3.1189.0",
     "@aws-sdk/s3-request-presigner": "^3.1189.0",
+    "@napi-rs/canvas": "^0.1.100",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "@virallens/shared": "*",
@@ -35,7 +36,9 @@
     "jsonwebtoken": "^9.0.3",
     "morgan": "^1.10.1",
     "multer": "^2.5.0",
+    "pdfjs-dist": "^4.10.38",
     "pg": "^8.16.3",
+    "tesseract.js": "^7.0.0",
     "zod": "^4.1.13"
   },
   "devDependencies": {
@@ -50,6 +53,7 @@
     "@types/pg": "^8.16.0",
     "@types/supertest": "^7.2.1",
     "eslint": "^9.39.2",
+    "pdf-lib": "^1.17.1",
     "prisma": "^7.10.1",
     "supertest": "^7.3.2",
     "tsx": "^4.21.0",

@@ -22,7 +22,12 @@ import {
   requireOwnedDocument,
   requireOwnedDocumentVersion,
 } from "../../utils/ownership.js";
-import { checksumFile, inspectPdf, sanitizeFilename, titleFromFilename } from "./pdf-file.js";
+import {
+  checksumFile,
+  inspectPdf,
+  sanitizeFilename,
+  titleFromFilename,
+} from "./pdf-file.js";
 import type { ListDocumentsQuery } from "./documents.validation.js";
 
 interface UploadFile {
@@ -116,7 +121,10 @@ function toChunkSummary(chunk: {
 }
 
 function isChecksumConflict(error: unknown): boolean {
-  if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P2002") {
+  if (
+    !(error instanceof Prisma.PrismaClientKnownRequestError) ||
+    error.code !== "P2002"
+  ) {
     return false;
   }
   const target = error.meta?.target;
@@ -124,7 +132,9 @@ function isChecksumConflict(error: unknown): boolean {
   return text.includes("checksum");
 }
 
-async function insertUploadedDocument(input: InsertUploadedDocumentInput): Promise<UploadedDocument> {
+async function insertUploadedDocument(
+  input: InsertUploadedDocumentInput,
+): Promise<UploadedDocument> {
   return withUserContext(input.userId, async (tx) => {
     const created = await tx.document.create({
       data: {
@@ -141,7 +151,8 @@ async function insertUploadedDocument(input: InsertUploadedDocumentInput): Promi
             versionNumber: 1,
             storageKey: input.storageKey,
             checksum: input.checksum,
-            // The object is stored. Extraction is a later phase and is not queued yet.
+            // The object is stored. Extraction is queued by POST /documents/:id/process,
+            // not inside this request.
             status: "PROCESSING",
           },
         },
@@ -191,7 +202,10 @@ async function removeStoredObject(storageKey: string): Promise<void> {
   }
 }
 
-export async function uploadUserDocument(userId: string, file: UploadFile): Promise<UploadedDocument> {
+export async function uploadUserDocument(
+  userId: string,
+  file: UploadFile,
+): Promise<UploadedDocument> {
   if (file.mimetype.toLowerCase() !== "application/pdf") {
     throw new HttpError(400, "Only PDF files can be uploaded");
   }
@@ -284,7 +298,10 @@ export async function listDocuments(
   };
 }
 
-export async function getDocument(userId: string, documentId: string): Promise<DocumentSummary> {
+export async function getDocument(
+  userId: string,
+  documentId: string,
+): Promise<DocumentSummary> {
   const document = await requireOwnedDocument(userId, documentId);
   return toDocumentSummary(document);
 }
@@ -304,7 +321,8 @@ export async function openDocumentDownload(
     }
 
     const version =
-      document.versions.find((item) => item.id === document.activeVersionId) ?? document.versions[0];
+      document.versions.find((item) => item.id === document.activeVersionId) ??
+      document.versions[0];
     if (!version) {
       return null;
     }
